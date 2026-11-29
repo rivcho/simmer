@@ -24,9 +24,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.imagePosition = .imageOnly
         model.showSettingsWindow = { [weak self] in self?.showSettings() }
         updateButton()
+        logStatusItemPlacement()
         DevSnapshots.run(showSettings: { self.model.openSettings($0) }, showPopover: { self.toggle() },
                          windows: { [self.settingsWindow, self.popover.contentViewController?.view.window] })
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
+    }
+
+    /// Logs where the menu bar icon ended up; on notched Macs a crowded menu bar hides new icons behind the notch.
+    private func logStatusItemPlacement() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self else { return }
+            guard let w = self.item.button?.window, let scr = w.screen ?? NSScreen.main else {
+                NSLog("Simmer status item: no window (button=%d)", self.item.button == nil ? 0 : 1)
+                return
+            }
+            let x = w.frame.midX
+            let underNotch = scr.auxiliaryTopLeftArea.map { l in
+                scr.auxiliaryTopRightArea.map { r in x > l.maxX && x < r.minX } ?? false } ?? false
+            NSLog("Simmer status item: frame=%@ screenWidth=%.0f underNotch=%d occluded=%d",
+                  NSStringFromRect(w.frame), scr.frame.width, underNotch ? 1 : 0,
+                  w.occlusionState.contains(.visible) ? 0 : 1)
+        }
     }
 
     private func updateButton() {
@@ -34,6 +52,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if b.image == nil { b.image = SimmerGlyph.menuBarImage() }   // same mark as the app icon
         b.title = ""
         b.toolTip = "Simmer · \(model.battery.percent)% · \(model.stateText)"
+    }
+
+    /// Opening Simmer again (Spotlight, Finder, Launchpad) shows Settings. Useful when the menu bar
+    /// icon is hidden, e.g. behind the notch on a crowded menu bar.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
     }
 
     func showSettings() {
@@ -69,3 +94,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 }
+
