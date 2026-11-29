@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
     private var observer: AnyCancellable?
     private var settingsWindow: NSWindow?
+    private let glyph = SimmerGlyph.menuBarImage()
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let host = NSHostingController(rootView: PanelView().environmentObject(model))
@@ -41,6 +42,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let x = w.frame.midX
             let underNotch = scr.auxiliaryTopLeftArea.map { l in
                 scr.auxiliaryTopRightArea.map { r in x > l.maxX && x < r.minX } ?? false } ?? false
+            if let i = CommandLine.arguments.firstIndex(of: "--capture-status-item"), i + 1 < CommandLine.arguments.count,
+               let v = self.item.button, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                v.cacheDisplay(in: v.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+                NSLog("Simmer status item: image=%@ template=%d buttonBounds=%@", String(describing: v.image?.size),
+                      v.image?.isTemplate == true ? 1 : 0, NSStringFromRect(v.bounds))
+            }
             NSLog("Simmer status item: frame=%@ screenWidth=%.0f underNotch=%d occluded=%d",
                   NSStringFromRect(w.frame), scr.frame.width, underNotch ? 1 : 0,
                   w.occlusionState.contains(.visible) ? 0 : 1)
@@ -49,7 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateButton() {
         guard let b = item.button else { return }
-        if b.image == nil { b.image = SimmerGlyph.menuBarImage() }   // same mark as the app icon
+        // Same mark as the app icon. Set it by identity, not `image == nil`: on recent macOS a new
+        // status button starts with a 1x1 placeholder image, so a nil check would leave it blank.
+        if b.image !== glyph { b.image = glyph }
         b.title = ""
         b.toolTip = "Simmer · \(model.battery.percent)% · \(model.stateText)"
     }
