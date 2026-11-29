@@ -14,6 +14,8 @@ final class ChargeModel: ObservableObject {
     @Published private(set) var supported = false
     @Published private(set) var helper: HelperStatus?
     @Published private(set) var helperInstalled = false
+    /// The installed helper differs from the one bundled in this app (e.g. after an app update).
+    @Published private(set) var helperOutdated = false
     @Published private(set) var config = HelperConfig.load()
     @Published private(set) var conflictingApp: String?
     @Published var lastError: String?
@@ -27,7 +29,10 @@ final class ChargeModel: ObservableObject {
 
     init() {
         supported = native?.isSupported ?? false
+        // Re-register so the login item points at this copy of the app (e.g. after moving to /Applications).
+        if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.register() }
         refresh()
+        checkHelperVersion()
         source = BatteryStatus.observe { [weak self] in Task { @MainActor in self?.refresh() } }
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
@@ -92,6 +97,17 @@ final class ChargeModel: ObservableObject {
 
     // MARK: helper install
 
+    func checkHelperVersion() {
+        let bundled = resource("chargemanagerd")
+        Task.detached(priority: .utility) {
+            let fm = FileManager.default
+            let outdated = fm.fileExists(atPath: HelperPaths.binary)
+                && fm.fileExists(atPath: bundled)
+                && !fm.contentsEqual(atPath: bundled, andPath: HelperPaths.binary)
+            await MainActor.run { self.helperOutdated = outdated }
+        }
+    }
+
     func installHelper() { runPrivileged("install-helper.sh", args: [resource("chargemanagerd")]) }
     func uninstallHelper() { runPrivileged("uninstall-helper.sh", args: []) }
 
@@ -104,7 +120,7 @@ final class ChargeModel: ObservableObject {
         let cmd = quoted.joined(separator: " ").replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let source = """
-        do shell script "\(cmd)" with prompt "ChargeManager needs to install its charging helper." with administrator privileges
+        do shell script "\(cmd)" with prompt "ChargeManager needs to install or update its charging helper." with administrator privileges
         """
         var err: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&err)
@@ -113,6 +129,7 @@ final class ChargeModel: ObservableObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.refresh()
+            self?.checkHelperVersion()
             if let self, self.helperInstalled { self.update { _ in } }   // push current limit to the helper
         }
     }

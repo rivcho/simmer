@@ -28,6 +28,8 @@ charging below the native limit does it by running on battery:
 | Low Power Mode | On while on battery, or below a threshold |
 | Top up | Native one-shot charge to 100%, and the helper stands down until full |
 
+When the bundled helper differs from the installed one, the panel offers **Update helper…**.
+
 Safety: the helper restores the adapter on exit, when you unplug, and below 10%. Settings live in
 `/Library/Application Support/ChargeManager/config.json` (writable by admins only). The helper writes `status.json` next to it
 and logs to `/var/log/chargemanager.log`. Physical adapter presence is read from SMC `AC-W`, because IOKit reports
@@ -36,7 +38,8 @@ and logs to `/var/log/chargemanager.log`. Physical adapter presence is read from
 ## Build & run
 
 ```sh
-./scripts/build-app.sh          # -> dist/ChargeManager.app, dist/chargectl
+./scripts/install-app.sh        # build, copy to /Applications and relaunch
+./scripts/build-app.sh          # build only -> dist/ChargeManager.app, dist/chargectl
 open dist/ChargeManager.app      # or copy it to /Applications first (recommended for Launch at login)
 ```
 

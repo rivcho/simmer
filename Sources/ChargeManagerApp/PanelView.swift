@@ -256,7 +256,14 @@ struct PanelView: View {
         if let err = m.lastError ?? m.helper?.lastError {
             Label(err, systemImage: "xmark.octagon").font(.caption).foregroundStyle(.red)
         }
-        if !m.helperRunning {
+        if m.helperOutdated {
+            Card(spacing: 10) {
+                Label("A newer charging helper is included with this version of ChargeManager.",
+                      systemImage: "arrow.triangle.2.circlepath")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Update helper…") { m.installHelper() }
+            }
+        } else if !m.helperRunning {
             Card(spacing: 10) {
                 Text(m.helperInstalled ? "The helper is installed but not responding."
                      : "Install the helper for limits below 80%, discharge, sailing, heat protection, MagSafe LED and Low Power Mode control.")
