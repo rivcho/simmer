@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         item.button?.target = self
         item.button?.action = #selector(toggle)
-        item.button?.imagePosition = .imageLeading
+        item.button?.imagePosition = .imageOnly
         updateButton()
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
     }
@@ -36,7 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let image = NSImage(systemSymbolName: model.menuBarSymbol, accessibilityDescription: "Battery")
         image?.isTemplate = true
         b.image = image
-        b.title = " \(model.battery.percent)%"
+        b.title = ""
+        b.toolTip = "ChargeManager · \(model.battery.percent)% · \(model.stateText)"
     }
 
     @objc private func toggle() {
