@@ -4,10 +4,12 @@ import SwiftUI
 /// A soft rounded module, like Control Center tiles.
 struct Card<Content: View>: View {
     var spacing: CGFloat = 12
+    var verticalPadding: CGFloat = 14
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) { content }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -151,7 +153,7 @@ struct PanelView: View {
     // MARK: features
 
     private var featuresCard: some View {
-        Card(spacing: 0) {
+        Card(spacing: 0, verticalPadding: 0) {   // rows carry their own, equal padding
             section("Discharge & sailing", "arrow.triangle.2.circlepath") {
                 toggle("Automatic discharge to limit", \.autoDischarge,
                        help: "When plugged in above the limit, drain down to it.")
@@ -161,7 +163,7 @@ struct PanelView: View {
                 Stepper("Sailing range: \(m.config.sailingRange)%", value: binding(\.sailingRange), in: 1...20)
                     .help("For limits macOS can't hold exactly, let the charge drift this far below the limit before recharging.")
             }
-            Divider().opacity(0.4).padding(.vertical, 2)
+            Divider().opacity(0.4)
             section("Protection", "thermometer.medium") {
                 toggle("Heat protection", \.heatProtection, help: "Pause charging while the battery is hot.")
                 if m.config.heatProtection {
@@ -172,7 +174,7 @@ struct PanelView: View {
                 toggle("Stop charging while sleeping", \.stopChargingWhenSleeping,
                        help: "Runs on battery during sleep, so the charge slowly drops overnight.")
             }
-            Divider().opacity(0.4).padding(.vertical, 2)
+            Divider().opacity(0.4)
             section("MagSafe & power", "powerplug") {
                 toggle("Control MagSafe LED", \.controlMagSafeLED,
                        help: "Amber while charging, green while holding or discharging.")
@@ -192,8 +194,8 @@ struct PanelView: View {
     private func section<C: View>(_ title: String, _ icon: String, @ViewBuilder _ content: @escaping () -> C) -> some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 9) { content() }
-                .padding(.top, 8)
-                .padding(.bottom, 6)
+                .padding(.top, 2)
+                .padding(.bottom, 12)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon)
@@ -202,7 +204,9 @@ struct PanelView: View {
                     .frame(width: 18)
                 Text(title).font(.system(size: 13, weight: .medium))
             }
-            .padding(.vertical, 7)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
     }
 
