@@ -1,6 +1,6 @@
 // Root LaunchDaemon: enforces HelperConfig by toggling the power adapter (SMC CHIE), the MagSafe LED
 // (ACLC) and Low Power Mode. It touches nothing else.
-import ChargeCore
+import SimmerCore
 import Foundation
 import IOKit
 import IOKit.pwr_mgt
@@ -69,7 +69,7 @@ final class Helper {
         if on, assertion == 0 {
             IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "ChargeManager is discharging to the charge limit" as CFString, &assertion)
+                                        "Simmer is discharging to the charge limit" as CFString, &assertion)
         } else if !on, assertion != 0 {
             IOPMAssertionRelease(assertion); assertion = 0
         }

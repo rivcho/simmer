@@ -1,4 +1,4 @@
-@testable import ChargeCore
+@testable import SimmerCore
 import XCTest
 
 final class HealthHistoryTests: XCTestCase {

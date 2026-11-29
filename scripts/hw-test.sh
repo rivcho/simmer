@@ -2,7 +2,7 @@
 # Hardware test for SMC charge-control keys. Run with sudo while plugged in.
 # Always restores CHIE and CHLT to their original values on exit.
 set -u
-CTL="${0:A:h}/../dist/chargectl"
+CTL="${0:A:h}/../dist/simmerctl"
 LOG="${1:-/dev/stdout}"
 [[ $EUID -eq 0 ]] || { echo "run with sudo"; exit 1; }
 

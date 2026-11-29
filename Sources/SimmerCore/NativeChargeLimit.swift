@@ -21,7 +21,7 @@ public final class NativeChargeLimit {
         dlopen("/System/Library/PrivateFrameworks/PowerUI.framework/PowerUI", RTLD_NOW)
         guard let cls = NSClassFromString("PowerUISmartChargeClient") as? NSObject.Type,
               let alloc = cls.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject,
-              let client = alloc.perform(NSSelectorFromString("initWithClientName:"), with: "ChargeManager")?
+              let client = alloc.perform(NSSelectorFromString("initWithClientName:"), with: "Simmer")?
                 .takeUnretainedValue() as? NSObject
         else { throw Failure.unavailable }
         self.cls = cls

@@ -1,5 +1,5 @@
 import AppKit
-import ChargeCore
+import SimmerCore
 import ServiceManagement
 import SwiftUI
 
@@ -48,6 +48,11 @@ final class ChargeModel: ObservableObject {
     private var source: CFRunLoopSource?
 
     init() {
+        if Self.migrateFromChargeManager() {
+            // Stored properties were initialised before migration; reload them.
+            rules = Self.loadRules()
+            lastFired = (UserDefaults.standard.dictionary(forKey: "scheduleLastFired") as? [String: Date]) ?? [:]
+        }
         supported = native?.isSupported ?? false
         notificationsEnabled = notifier.enabled
         // Re-register so the login item points at this copy of the app (e.g. after moving to /Applications).
@@ -147,6 +152,23 @@ final class ChargeModel: ObservableObject {
     func dischargeNow() { update { $0.dischargeNow = true; $0.topUp = false } }
     func cancelOneShots() { update { $0.dischargeNow = false; $0.topUp = false } }
 
+    // MARK: migration
+
+    /// The app used to be called ChargeManager (bundle id dev.chargemanager.app). Carry its preferences
+    /// and schedule over once, and keep launch-at-login on.
+    @discardableResult
+    private static func migrateFromChargeManager() -> Bool {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: "migratedFromChargeManager"),
+              let old = UserDefaults(suiteName: "dev.chargemanager.app") else { return false }
+        d.set(true, forKey: "migratedFromChargeManager")
+        let keys = ["preferredLimit", "scheduleRules", "scheduleLastFired", "notificationsEnabled"]
+        var found = false
+        for k in keys { if let v = old.object(forKey: k) { d.set(v, forKey: k); found = true } }
+        if found, SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
+        return found
+    }
+
     // MARK: calibration
 
     var calibration: CalibrationState? {
@@ -202,7 +224,7 @@ final class ChargeModel: ObservableObject {
     // MARK: helper install
 
     func checkHelperVersion() {
-        let bundled = resource("chargemanagerd")
+        let bundled = resource("simmerd")
         Task.detached(priority: .utility) {
             let fm = FileManager.default
             let outdated = fm.fileExists(atPath: HelperPaths.binary)
@@ -212,7 +234,7 @@ final class ChargeModel: ObservableObject {
         }
     }
 
-    func installHelper() { runPrivileged("install-helper.sh", args: [resource("chargemanagerd")]) }
+    func installHelper() { runPrivileged("install-helper.sh", args: [resource("simmerd")]) }
     func uninstallHelper() { runPrivileged("uninstall-helper.sh", args: []) }
 
     private func resource(_ name: String) -> String {
@@ -224,7 +246,7 @@ final class ChargeModel: ObservableObject {
         let cmd = quoted.joined(separator: " ").replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let source = """
-        do shell script "\(cmd)" with prompt "ChargeManager needs to install or update its charging helper." with administrator privileges
+        do shell script "\(cmd)" with prompt "Simmer needs to install or update its charging helper." with administrator privileges
         """
         var err: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&err)
@@ -266,13 +288,5 @@ final class ChargeModel: ObservableObject {
             return "macOS holds the charge at \(config.limit)% on adapter power"
         }
         return "Sails between \(config.limit - config.sailingRange)% and \(config.limit)%"
-    }
-
-    /// Bolt-in-a-circle family, so it doesn't look like the system battery icon.
-    var menuBarSymbol: String {
-        if adapterCutByHelper { return "bolt.slash.circle.fill" }     // discharging / sailing / heat pause
-        if battery.isCharging { return "bolt.circle.fill" }           // charging
-        if battery.isPluggedIn { return "bolt.slash.circle" }         // plugged in, held at limit
-        return "bolt.circle"                                          // on battery
     }
 }

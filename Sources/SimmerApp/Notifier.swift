@@ -1,4 +1,4 @@
-import ChargeCore
+import SimmerCore
 import Foundation
 import UserNotifications
 
@@ -72,7 +72,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         c.body = body
         c.sound = .default
         // Fixed identifiers per kind, so repeats replace rather than pile up.
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "chargemanager.\(id)", content: c, trigger: nil))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "simmer.\(id)", content: c, trigger: nil))
     }
 
     // Show banners even while the popover (and so the app) is active.

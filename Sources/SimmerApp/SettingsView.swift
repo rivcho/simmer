@@ -1,4 +1,4 @@
-import ChargeCore
+import SimmerCore
 import SwiftUI
 
 /// Settings window: custom sidebar (brand-green selection) + grouped form, laid out like System Settings.
@@ -217,7 +217,7 @@ struct SettingsView: View {
         ContentUnavailableView {
             Label("Charging helper required", systemImage: "lock.shield")
         } description: {
-            Text("These settings need the ChargeManager helper, which controls charging at the hardware level.")
+            Text("These settings need the Simmer helper, which controls charging at the hardware level.")
         } actions: {
             Button(m.helperInstalled ? "Reinstall helper…" : "Install helper…") { m.installHelper() }
         }

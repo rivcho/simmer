@@ -1,15 +1,15 @@
-import ChargeCore
+import SimmerCore
 import Foundation
 
 func usage() -> Never {
     print("""
-    usage: chargectl status            battery + charge limit status
-           chargectl limit <80-100>    set charge limit (5% steps)
-           chargectl limit off         disable charge limit
-           chargectl full              charge to 100% once
-           chargectl smc [keys...]     read SMC keys (default: charge-control keys)
-           chargectl smc-dump          read every SMC key
-           chargectl smc-write KEY HEX write an SMC key (root)
+    usage: simmerctl status            battery + charge limit status
+           simmerctl limit <80-100>    set charge limit (5% steps)
+           simmerctl limit off         disable charge limit
+           simmerctl full              charge to 100% once
+           simmerctl smc [keys...]     read SMC keys (default: charge-control keys)
+           simmerctl smc-dump          read every SMC key
+           simmerctl smc-write KEY HEX write an SMC key (root)
     """)
     exit(2)
 }

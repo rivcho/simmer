@@ -1,4 +1,4 @@
-import ChargeCore
+import SimmerCore
 import SwiftUI
 
 struct ScheduleList: View {

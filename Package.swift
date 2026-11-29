@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "ChargeManager",
+    name: "Simmer",
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "CSMC", linkerSettings: [.linkedFramework("IOKit")]),
-        .target(name: "ChargeCore", dependencies: ["CSMC"],
+        .target(name: "SimmerCore", dependencies: ["CSMC"],
                 linkerSettings: [.linkedFramework("IOKit")]),
-        .executableTarget(name: "chargectl", dependencies: ["ChargeCore"]),
-        .executableTarget(name: "chargemanagerd", dependencies: ["ChargeCore"]),
-        .executableTarget(name: "ChargeManagerApp", dependencies: ["ChargeCore"]),
-        .testTarget(name: "ChargeCoreTests", dependencies: ["ChargeCore"]),
+        .executableTarget(name: "simmerctl", dependencies: ["SimmerCore"]),
+        .executableTarget(name: "simmerd", dependencies: ["SimmerCore"]),
+        .executableTarget(name: "SimmerApp", dependencies: ["SimmerCore"]),
+        .testTarget(name: "SimmerCoreTests", dependencies: ["SimmerCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

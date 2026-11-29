@@ -1,4 +1,4 @@
-import ChargeCore
+import SimmerCore
 import Combine
 import SwiftUI
 
@@ -31,13 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateButton() {
         guard let b = item.button else { return }
-        // ~19pt tall: fills the menu bar like other apps' icons (the default symbol size is only 15pt).
-        let image = NSImage(systemSymbolName: model.menuBarSymbol, accessibilityDescription: "ChargeManager")?
-            .withSymbolConfiguration(.init(pointSize: 16, weight: .regular, scale: .medium))
-        image?.isTemplate = true
-        b.image = image
+        if b.image == nil { b.image = SimmerGlyph.menuBarImage() }   // same mark as the app icon
         b.title = ""
-        b.toolTip = "ChargeManager · \(model.battery.percent)% · \(model.stateText)"
+        b.toolTip = "Simmer · \(model.battery.percent)% · \(model.stateText)"
     }
 
     func showSettings() {
@@ -45,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let host = NSHostingController(rootView: SettingsView().environmentObject(model))
             let w = NSWindow(contentViewController: host)
-            w.title = "ChargeManager Settings"
+            w.title = "Simmer Settings"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden            // the page title is drawn in the content

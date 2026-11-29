@@ -1,8 +1,8 @@
 import Foundation
 
 public enum HelperPaths {
-    public static let label = "dev.chargemanager.helper"
-    public static let directory = "/Library/Application Support/ChargeManager"
+    public static let label = "dev.simmer.helper"
+    public static let directory = "/Library/Application Support/Simmer"
     public static let config = directory + "/config.json"
     public static let status = directory + "/status.json"
     public static let binary = "/Library/PrivilegedHelperTools/" + label

@@ -1,4 +1,4 @@
-import ChargeCore
+import SimmerCore
 import SwiftUI
 
 /// The menu bar popover: status and the everyday controls. Everything else lives in Settings.
@@ -195,7 +195,7 @@ struct PanelView: View {
                 .help("Settings…")
                 .keyboardShortcut(",", modifiers: .command)
             Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                .help("Quit ChargeManager")
+                .help("Quit Simmer")
         }
         .buttonStyle(IconButtonStyle())
         .padding(.top, -6)

@@ -149,8 +149,8 @@ public final class HealthRecorder {
 }
 
 public enum HealthHistory {
-    /// `CHARGEMANAGER_HISTORY_DIR` overrides the location (used for UI previews with sample data).
-    public static let directory = ProcessInfo.processInfo.environment["CHARGEMANAGER_HISTORY_DIR"].map { URL(fileURLWithPath: $0) }
+    /// `SIMMER_HISTORY_DIR` overrides the location (used for UI previews with sample data).
+    public static let directory = ProcessInfo.processInfo.environment["SIMMER_HISTORY_DIR"].map { URL(fileURLWithPath: $0) }
         ?? URL(fileURLWithPath: HelperPaths.directory).appendingPathComponent("history")
 
     /// All finished days plus today, oldest first.

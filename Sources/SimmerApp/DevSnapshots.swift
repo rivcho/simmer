@@ -1,6 +1,6 @@
 import AppKit
 
-/// Development aid: `ChargeManager --snapshot <dir>` renders the popover and every Settings page to PNGs
+/// Development aid: `Simmer --snapshot <dir>` renders the popover and every Settings page to PNGs
 /// (the app draws its own windows, so no screen-recording permission is needed), then quits.
 @MainActor
 enum DevSnapshots {
