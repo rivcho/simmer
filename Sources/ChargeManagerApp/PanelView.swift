@@ -175,7 +175,9 @@ struct PanelView: View {
                        help: "Runs on battery during sleep, so the charge slowly drops overnight.")
             }
             Divider().opacity(0.4)
-            section("MagSafe & power", "powerplug") {
+            section("MagSafe, power & alerts", "powerplug") {
+                Toggle("Notifications", isOn: $m.notificationsEnabled).toggleStyle(.checkbox)
+                    .help("Charge limit reached, battery hot, top-up/discharge/calibration finished.")
                 toggle("Control MagSafe LED", \.controlMagSafeLED,
                        help: "Amber while charging, green while holding or discharging.")
                 Picker("Low Power Mode", selection: binding(\.lowPowerMode)) {

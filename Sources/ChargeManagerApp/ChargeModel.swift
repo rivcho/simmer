@@ -32,11 +32,16 @@ final class ChargeModel: ObservableObject {
     }
 
     private let native = try? NativeChargeLimit()
+    let notifier = Notifier()
+    @Published var notificationsEnabled = true {
+        didSet { if notifier.enabled != notificationsEnabled { notifier.enabled = notificationsEnabled } }
+    }
     private var timer: Timer?
     private var source: CFRunLoopSource?
 
     init() {
         supported = native?.isSupported ?? false
+        notificationsEnabled = notifier.enabled
         // Re-register so the login item points at this copy of the app (e.g. after moving to /Applications).
         if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.register() }
         refresh()
@@ -68,6 +73,14 @@ final class ChargeModel: ObservableObject {
         if !helperInstalled { config.limit = nativeLimit ?? 100 }
         reconcileNativeLimit()
         runDueRules()
+        notifier.observe(.init(
+            percent: battery.percent,
+            plugged: SMC.adapterConnected ?? battery.isPluggedIn,   // stays true while the helper cuts the adapter
+            limit: config.limit, limiting: isLimiting,
+            hot: helperRunning && helper?.reason == ChargePolicy.Reason.hot.rawValue,
+            topUp: config.topUp, dischargeNow: config.dischargeNow,
+            calibrating: isCalibrating, lastCalibrated: helper?.lastCalibrated,
+            temperatureC: temperatureC))
         conflictingApp = NSWorkspace.shared.runningApplications
             .first { ($0.bundleIdentifier ?? "").hasPrefix("com.apphousekitchen.aldente") }?.localizedName
     }
