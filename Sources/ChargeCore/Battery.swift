@@ -9,7 +9,7 @@ public struct BatteryStatus: Equatable, Sendable {
     public var isFullyCharged: Bool
     public var minutesRemaining: Int?   // to full when charging, to empty when discharging
     public var cycleCount: Int?
-    public var healthPercent: Int?      // raw max capacity / design capacity
+    public var healthPercent: Int?      // nominal capacity / design capacity (see BatteryHealth for macOS's figure)
     public var temperatureC: Double?
     public var watts: Double?           // positive = into battery
 
@@ -66,4 +66,28 @@ public struct BatteryStatus: Equatable, Sendable {
 private final class HandlerBox {
     let fn: () -> Void
     init(_ fn: @escaping () -> Void) { self.fn = fn }
+}
+
+public enum BatteryHealth {
+    /// "Maximum Capacity" exactly as System Settings shows it. macOS computes it privately, so this reads
+    /// it from system_profiler (~0.15s). Call off the main thread.
+    public static func systemMaximumCapacity() -> Int? {
+        let p = Process(), pipe = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+        p.arguments = ["SPPowerDataType", "-json"]
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = root["SPPowerDataType"] as? [[String: Any]] else { return nil }
+        for item in items {
+            if let health = item["sppower_battery_health_info"] as? [String: Any],
+               let s = health["sppower_battery_health_maximum_capacity"] as? String {
+                return Int(s.trimmingCharacters(in: CharacterSet(charactersIn: "% ")))
+            }
+        }
+        return nil
+    }
 }

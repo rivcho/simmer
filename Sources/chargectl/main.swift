@@ -23,7 +23,7 @@ case "status", nil:
     print("Battery:   \(b.percent)%  \(b.isCharging ? "charging" : b.isPluggedIn ? "plugged in, not charging" : "on battery")")
     if let m = b.minutesRemaining { print("Time:      \(m / 60)h \(m % 60)m \(b.isCharging ? "to full" : "remaining")") }
     if let w = b.watts { print(String(format: "Power:     %+.1f W", w)) }
-    if let h = b.healthPercent { print("Health:    \(h)%") }
+    if let h = BatteryHealth.systemMaximumCapacity() ?? b.healthPercent { print("Health:    \(h)% (maximum capacity)") }
     if let c = b.cycleCount { print("Cycles:    \(c)") }
     if let t = b.temperatureC { print(String(format: "Temp:      %.1f °C", t)) }
     do {

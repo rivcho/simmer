@@ -1,33 +1,53 @@
 import ChargeCore
+import Combine
 import SwiftUI
 
 @main
 struct ChargeManagerApp: App {
-    @StateObject private var model = ChargeModel()
-
-    var body: some Scene {
-        MenuBarExtra {
-            PanelView().environmentObject(model)
-        } label: {
-            HStack(spacing: 3) {
-                Image(systemName: model.menuBarSymbol)
-                Text("\(model.battery.percent)%")
-            }
-        }
-        .menuBarExtraStyle(.window)
-    }
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    var body: some Scene { Settings { EmptyView() } }
 }
 
-/// Frosted, appearance-aware backing so the panel stays readable over any wallpaper.
-struct PanelBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .popover
-        v.blendingMode = .behindWindow
-        v.state = .active
-        return v
+/// Status item + NSPopover. Unlike MenuBarExtra's window, a popover stays anchored to the
+/// menu bar icon when its content grows or shrinks (e.g. expanding/collapsing sections).
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let model = ChargeModel()
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let popover = NSPopover()
+    private var observer: AnyCancellable?
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        let host = NSHostingController(rootView: PanelView().environmentObject(model))
+        host.sizingOptions = .preferredContentSize
+        popover.contentViewController = host
+        popover.behavior = .transient
+        popover.animates = false
+
+        item.button?.target = self
+        item.button?.action = #selector(toggle)
+        item.button?.imagePosition = .imageLeading
+        updateButton()
+        observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
     }
-    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+
+    private func updateButton() {
+        guard let b = item.button else { return }
+        let image = NSImage(systemSymbolName: model.menuBarSymbol, accessibilityDescription: "Battery")
+        image?.isTemplate = true
+        b.image = image
+        b.title = " \(model.battery.percent)%"
+    }
+
+    @objc private func toggle() {
+        if popover.isShown {
+            popover.performClose(nil)
+        } else if let b = item.button {
+            model.refresh()
+            popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
 }
 
 /// A rounded module, like Control Center tiles.
@@ -56,8 +76,6 @@ struct PanelView: View {
         }
         .padding(14)
         .frame(width: 340)
-        .background(PanelBackground().ignoresSafeArea())
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.55).ignoresSafeArea())
         .onAppear { m.refresh() }
     }
 
@@ -232,7 +250,7 @@ struct PanelView: View {
 
     private var stats: some View {
         HStack(spacing: 8) {
-            stat("Health", m.battery.healthPercent.map { "\($0)%" }, "heart.fill", .pink)
+            stat("Health", (m.maximumCapacity ?? m.battery.healthPercent).map { "\($0)%" }, "heart.fill", .pink)
             stat("Cycles", m.battery.cycleCount.map(String.init), "arrow.clockwise", .blue)
             stat("Temp", m.temperatureC.map { String(format: "%.0f°", $0) }, "thermometer.medium", .orange)
             stat("Power", m.battery.watts.map { abs($0) < 0.05 ? "0 W" : String(format: "%+.1f W", $0) }, "bolt.fill", .green)

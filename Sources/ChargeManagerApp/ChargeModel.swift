@@ -7,6 +7,9 @@ import SwiftUI
 final class ChargeModel: ObservableObject {
     @Published private(set) var battery = BatteryStatus.current()
     @Published private(set) var temperatureC = SMC.batteryTemperature
+    /// macOS's own "Maximum Capacity" (matches System Settings); falls back to our estimate.
+    @Published private(set) var maximumCapacity: Int?
+    private var healthCheckedAt = Date.distantPast
     @Published private(set) var nativeLimit: Int?
     @Published private(set) var supported = false
     @Published private(set) var helper: HelperStatus?
@@ -37,6 +40,13 @@ final class ChargeModel: ObservableObject {
 
     func refresh() {
         battery = BatteryStatus.current()
+        if -healthCheckedAt.timeIntervalSinceNow > 600 {
+            healthCheckedAt = Date()
+            Task.detached(priority: .utility) {
+                let v = BatteryHealth.systemMaximumCapacity()
+                await MainActor.run { self.maximumCapacity = v }
+            }
+        }
         temperatureC = SMC.batteryTemperature
         helperInstalled = FileManager.default.fileExists(atPath: HelperPaths.binary)
         helper = HelperStatus.load()
