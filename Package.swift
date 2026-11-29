@@ -9,7 +9,9 @@ let package = Package(
         .target(name: "ChargeCore", dependencies: ["CSMC"],
                 linkerSettings: [.linkedFramework("IOKit")]),
         .executableTarget(name: "chargectl", dependencies: ["ChargeCore"]),
+        .executableTarget(name: "chargemanagerd", dependencies: ["ChargeCore"]),
         .executableTarget(name: "ChargeManagerApp", dependencies: ["ChargeCore"]),
+        .testTarget(name: "ChargeCoreTests", dependencies: ["ChargeCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

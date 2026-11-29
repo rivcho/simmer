@@ -8,6 +8,9 @@ APP=dist/ChargeManager.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN/ChargeManagerApp" "$APP/Contents/MacOS/ChargeManager"
+mkdir -p "$APP/Contents/Resources"
+cp "$BIN/chargemanagerd" "$APP/Contents/Resources/chargemanagerd"
+cp scripts/install-helper.sh scripts/uninstall-helper.sh "$APP/Contents/Resources/"
 cp "$BIN/chargectl" dist/chargectl
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -23,5 +26,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
+codesign --force --sign - "$APP/Contents/Resources/chargemanagerd"
 codesign --force --sign - "$APP" dist/chargectl
 echo "Built $APP"

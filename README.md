@@ -4,15 +4,34 @@ A small AlDente-style menu bar app that caps your MacBook's charge level to redu
 
 ## How it works
 
-On Apple Silicon Macs with macOS 26 or later, macOS has a built-in **Manual Charge Limit (MCL)**, which lives in the private
-`PowerUI.framework` (`PowerUISmartChargeClient`). ChargeManager drives that API directly:
+Two layers:
 
-- no root, no privileged helper, no kernel or SMC writes
-- the limit is enforced by macOS itself, so it keeps working through sleep, and even when the app isn't running
-- macOS only accepts limits of **80 / 85 / 90 / 95 / 100%**
+1. **macOS native charge limit** (Apple Silicon, macOS 26+). This is the private `PowerUI.framework` "Manual Charge Limit", which accepts
+   80/85/90/95/100% only. It needs no root, and macOS enforces it even when nothing is running. ChargeManager always sets it as a ceiling.
+2. **Root helper** (`chargemanagerd`, optional, installed from the menu). It enforces everything else by toggling exactly three things:
+   - SMC `CHIE`: cut the power adapter (`08`) so the Mac runs from battery while plugged in, or restore it (`00`)
+   - SMC `ACLC`: MagSafe LED (`03` green, `04` amber, `00` system)
+   - `pmset lowpowermode`
 
-The older SMC charge-inhibit keys (`CHTE`, `CH0B`/`CH0C`) that tools used before macOS 26 are **not present** on this firmware,
-so limits below 80% aren't possible here yet. `chargectl smc` and `chargectl smc-dump` are there to investigate that.
+This firmware has no pure "pause charging" key (`CHTE`/`CH0B`/`CH0C` are gone, and `CHLT` is read-only), so anything that stops
+charging below the native limit does it by running on battery:
+
+| Feature | Behaviour |
+|---|---|
+| Limits below 80% / off-step | **Sailing**: run on battery from the limit down to limit − range, then charge back up |
+| Discharge / Automatic discharge | Run on battery until the charge reaches the limit |
+| Discharge with lid closed | Off by default: discharge and sailing pause in clamshell mode |
+| Keep awake while discharging | Idle-sleep assertion while a discharge runs |
+| Heat protection | Cut the adapter above the threshold, resume 2 °C below it |
+| Stop charging while sleeping | Cut the adapter on sleep. Otherwise the adapter stays on during sleep and the native ceiling bounds the charge |
+| MagSafe LED | Amber while charging, green otherwise |
+| Low Power Mode | On while on battery, or below a threshold |
+| Top up | Native one-shot charge to 100%, and the helper stands down until full |
+
+Safety: the helper restores the adapter on exit, when you unplug, and below 10%. Settings live in
+`/Library/Application Support/ChargeManager/config.json` (writable by admins only). The helper writes `status.json` next to it
+and logs to `/var/log/chargemanager.log`. Physical adapter presence is read from SMC `AC-W`, because IOKit reports
+"unplugged" while `CHIE` cuts the adapter.
 
 ## Build & run
 
@@ -35,3 +54,8 @@ dist/chargectl smc CHIE CHTE   # read SMC keys
 
 - This uses a private Apple API, so a future macOS update could change or remove it.
 - Run only one charge-limiting app at a time (quit AlDente). Both write the same system setting.
+- Not built yet: Calibration mode, Schedule.
+
+## Tests
+
+`swift test` runs the charge-policy unit tests. `scripts/hw-test.sh` (root, plugged in) probes the SMC keys on real hardware.

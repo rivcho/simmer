@@ -42,3 +42,28 @@ public enum SMC {
         Dictionary(uniqueKeysWithValues: ["CHTE", "CH0B", "CH0C", "CHIE", "CH0I"].map { ($0, read($0) != nil) })
     }
 }
+
+extension SMC {
+    /// Little-endian float keys (`flt `), e.g. battery temperature TB0T.
+    public static func float(_ key: String) -> Double? {
+        guard let v = read(key), v.type == "flt ", v.bytes.count == 4 else { return nil }
+        let bits = v.bytes.enumerated().reduce(UInt32(0)) { $0 | UInt32($1.element) << (8 * $1.offset) }
+        return Double(Float(bitPattern: bits))
+    }
+
+    /// Average battery temperature in °C.
+    public static var batteryTemperature: Double? {
+        let temps = ["TB0T", "TB1T", "TB2T"].compactMap(float).filter { $0 > 0 && $0 < 100 }
+        return temps.isEmpty ? nil : temps.reduce(0, +) / Double(temps.count)
+    }
+}
+
+extension SMC {
+    /// Whether a charger is physically connected. Unlike IOKit's ExternalConnected, this stays true
+    /// while the adapter is disabled via CHIE. AC-W is the adapter's power tier, -1 (0xff) when none.
+    public static var adapterConnected: Bool? {
+        if let w = read("AC-W")?.bytes.first { return Int8(bitPattern: w) > 0 }
+        if let f = read("ACFP")?.bytes.first { return f != 0 }
+        return nil
+    }
+}
