@@ -1,7 +1,7 @@
 import SimmerCore
 import SwiftUI
 
-/// The menu bar popover: status and the everyday controls. Everything else lives in Settings.
+/// The menu bar panel: status and the everyday controls. Everything else lives in Settings.
 struct PanelView: View {
     @EnvironmentObject var m: ChargeModel
 
@@ -16,6 +16,9 @@ struct PanelView: View {
         }
         .padding(20)
         .frame(width: 320)
+        // Mostly opaque, like system panels (the frosted material underneath only shows faintly).
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.86))
+        .fixedSize(horizontal: false, vertical: true)
         .tint(.brand)
         .onAppear { m.refresh() }
     }
@@ -184,6 +187,14 @@ struct PanelView: View {
     }
 
     private var footer: some View {
+        VStack(spacing: 10) {
+            Divider().opacity(0.6)
+            footerRow
+        }
+        .padding(.top, 2)
+    }
+
+    private var footerRow: some View {
         HStack(spacing: 4) {
             if m.helperRunning {
                 Circle().fill(Color.brand).frame(width: 6, height: 6)
@@ -198,7 +209,7 @@ struct PanelView: View {
                 .help("Quit Simmer")
         }
         .buttonStyle(IconButtonStyle())
-        .padding(.top, -6)
+        .padding(.bottom, -4)
     }
 }
 

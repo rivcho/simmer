@@ -2,24 +2,19 @@ import SimmerCore
 import Combine
 import SwiftUI
 
-/// Status item + NSPopover. Unlike MenuBarExtra's window, a popover stays anchored to the
-/// menu bar icon when its content grows or shrinks (e.g. expanding/collapsing sections).
+/// Status item + StatusPanel (a borderless rounded panel under the icon, like Control Center).
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = ChargeModel()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    private lazy var panel = StatusPanel { PanelView().environmentObject(self.model) }
+    private var panelClosedAt = Date.distantPast
     private var observer: AnyCancellable?
     private var settingsWindow: NSWindow?
     private let glyph = SimmerGlyph.menuBarImage()
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        let host = NSHostingController(rootView: PanelView().environmentObject(model))
-        host.sizingOptions = .preferredContentSize
-        popover.contentViewController = host
-        popover.behavior = .transient
-        popover.animates = false
-
+        panel.onClose = { [weak self] in self?.panelClosedAt = Date() }
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.imagePosition = .imageOnly
@@ -27,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateButton()
         logStatusItemPlacement()
         DevSnapshots.run(showSettings: { self.model.openSettings($0) }, showPopover: { self.toggle() },
-                         windows: { [self.settingsWindow, self.popover.contentViewController?.view.window] })
+                         windows: { [self.settingsWindow, self.panel.window] })
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
     }
 
@@ -72,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showSettings() {
-        popover.performClose(nil)
+        panel.close()
         if settingsWindow == nil {
             let host = NSHostingController(rootView: SettingsView().environmentObject(model))
             let w = NSWindow(contentViewController: host)
@@ -94,13 +89,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func toggle() {
-        if popover.isShown {
-            popover.performClose(nil)
-        } else if let b = item.button {
+        if panel.isShown {
+            panel.close()
+            panelClosedAt = Date()
+        } else if -panelClosedAt.timeIntervalSinceNow > 0.3, let b = item.button {
+            // (The click on the icon itself can first close the panel via resign-key; don't reopen it.)
             model.refresh()
             model.checkHelperVersion()
-            popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            panel.show(below: b)
         }
     }
 }
