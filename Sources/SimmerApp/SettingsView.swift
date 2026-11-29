@@ -37,6 +37,7 @@ struct SettingsView: View {
                     if page.needsHelper && !m.helperRunning { helperRequired } else { detail }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .clipped()          // scrolled content must not slide up under the title
             }
             .background(Color(nsColor: .windowBackgroundColor))
         }

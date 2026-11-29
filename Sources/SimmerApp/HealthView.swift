@@ -60,6 +60,17 @@ struct HealthView: View {
         return days.filter { ($0.day ?? .distantPast) >= cutoff }
     }
 
+    /// X range: the selected window (or all data), at least a week, so a few days of data don't
+    /// stretch across the whole chart and the axis shows real dates.
+    private var xDomain: ClosedRange<Date> {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let end = cal.date(byAdding: .day, value: 1, to: today)!
+        let window = range.days ?? max(7, (days.first?.day).map { cal.dateComponents([.day], from: $0, to: today).day ?? 0 } ?? 7)
+        let start = cal.date(byAdding: .day, value: -max(6, window - 1), to: today)!
+        return start...end
+    }
+
     private var lastWeek: [DailyHealth] { Array(days.suffix(7)).filter { $0.tracked > 0 } }
 
     private var weekAverageCharge: Double? {
@@ -165,7 +176,7 @@ struct HealthView: View {
         let hovered = hoverCapacity.flatMap { h in pts.min { abs($0.0.timeIntervalSince(h)) < abs($1.0.timeIntervalSince(h)) } }
         return Chart {
             RuleMark(y: .value("End of life", 80))
-                .foregroundStyle(.secondary.opacity(0.6))
+                .foregroundStyle(Color.gray.opacity(0.6))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 .annotation(position: .top, alignment: .trailing) {
                     Text("Service recommended").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -182,8 +193,8 @@ struct HealthView: View {
             }
             if let h = hovered {
                 RuleMark(x: .value("Day", h.0, unit: .day))
-                    .foregroundStyle(.secondary.opacity(0.4))
-                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .foregroundStyle(Color.gray.opacity(0.4))
+                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                         tooltip(h.0, String(format: "%.1f%%", h.1))
                     }
                 PointMark(x: .value("Day", h.0, unit: .day), y: .value("Capacity", h.1))
@@ -191,6 +202,7 @@ struct HealthView: View {
             }
         }
         .chartYScale(domain: lo...100)
+        .chartXScale(domain: xDomain)
         .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
             AxisGridLine().foregroundStyle(.primary.opacity(0.08))
             AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d))%") } }
@@ -212,12 +224,13 @@ struct HealthView: View {
             if let h = hovered {
                 RuleMark(x: .value("Day", h.0, unit: .day))
                     .foregroundStyle(.clear)
-                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                         tooltip(h.0, String(format: "%.1f h", h.1))
                     }
             }
         }
         .chartYScale(domain: 0...top)
+        .chartXScale(domain: xDomain)
         .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { v in
             AxisGridLine().foregroundStyle(.primary.opacity(0.08))
             AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d)) h") } }
@@ -227,7 +240,8 @@ struct HealthView: View {
     }
 
     private var dayAxis: some AxisContent {
-        AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+        let span = Calendar.current.dateComponents([.day], from: xDomain.lowerBound, to: xDomain.upperBound).day ?? 7
+        return AxisMarks(values: .stride(by: .day, count: max(1, span / 5))) { _ in
             AxisValueLabel(format: .dateTime.month(.abbreviated).day())
         }
     }
