@@ -1,6 +1,6 @@
 import CSMC
 
-/// Read-only access to Apple's System Management Controller (writes need root and are not exposed here).
+/// Access to Apple's System Management Controller. Reads work as any user; writes need root.
 public enum SMC {
     public struct Value {
         public let key: String
@@ -15,6 +15,19 @@ public enum SMC {
         guard smc_read_key(key, &buf, &size, &type) == 0 else { return nil }
         let t = String(bytes: [24, 16, 8, 0].map { UInt8((type >> $0) & 0xff) }, encoding: .ascii) ?? "?"
         return Value(key: key, type: t, bytes: Array(buf[0..<Int(size)]))
+    }
+
+    /// Writes raw bytes (must match the key's size). Returns 0 on success, else an IOKit/SMC error code.
+    @discardableResult
+    public static func write(_ key: String, _ bytes: [UInt8]) -> Int32 {
+        smc_write_key(key, bytes, UInt32(bytes.count))
+    }
+
+    public static func bytes(fromHex hex: String) -> [UInt8]? {
+        let chars = Array(hex)
+        guard chars.count % 2 == 0, !chars.isEmpty else { return nil }
+        return stride(from: 0, to: chars.count, by: 2).map { UInt8(String(chars[$0...$0 + 1]), radix: 16) }
+            .reduce(into: [UInt8]?([])) { acc, b in if let b { acc?.append(b) } else { acc = nil } }
     }
 
     public static func allKeys() -> [String] {

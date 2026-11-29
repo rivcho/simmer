@@ -9,6 +9,7 @@ func usage() -> Never {
            chargectl full              charge to 100% once
            chargectl smc [keys...]     read SMC keys (default: charge-control keys)
            chargectl smc-dump          read every SMC key
+           chargectl smc-write KEY HEX write an SMC key (root)
     """)
     exit(2)
 }
@@ -45,6 +46,12 @@ case "smc":
     for k in keys { print(SMC.read(k).map { "\(k)  \($0.type)  \($0.hex)" } ?? "\(k)  missing") }
 case "smc-dump":
     for k in SMC.allKeys() { if let v = SMC.read(k) { print("\(k)  \(v.type)  \(v.hex)") } }
+case "smc-write":
+    guard args.count == 3, let bytes = SMC.bytes(fromHex: args[2]) else { usage() }
+    guard getuid() == 0 else { fail("smc-write must run as root (sudo)") }
+    let r = SMC.write(args[1], bytes)
+    guard r == 0 else { fail("write \(args[1]) failed: \(r)") }
+    print(SMC.read(args[1]).map { "\(args[1])  \($0.type)  \($0.hex)" } ?? "\(args[1]) unreadable")
 default:
     usage()
 }
