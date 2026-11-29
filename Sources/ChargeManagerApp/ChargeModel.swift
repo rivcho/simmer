@@ -147,14 +147,11 @@ final class ChargeModel: ObservableObject {
         return "Sails between \(config.limit - config.sailingRange)% and \(config.limit)%"
     }
 
+    /// Bolt-in-a-circle family, so it doesn't look like the system battery icon.
     var menuBarSymbol: String {
-        if battery.isCharging { return "battery.100percent.bolt" }
-        switch battery.percent {
-        case 88...: return "battery.100percent"
-        case 63...: return "battery.75percent"
-        case 38...: return "battery.50percent"
-        case 13...: return "battery.25percent"
-        default: return "battery.0percent"
-        }
+        if adapterCutByHelper { return "bolt.slash.circle.fill" }     // discharging / sailing / heat pause
+        if battery.isCharging { return "bolt.circle.fill" }           // charging
+        if battery.isPluggedIn { return "bolt.slash.circle" }         // plugged in, held at limit
+        return "bolt.circle"                                          // on battery
     }
 }
