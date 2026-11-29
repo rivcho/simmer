@@ -19,6 +19,7 @@ enum DevSnapshots {
             guard n < steps.count else { NSApp.terminate(nil); return }
             let (name, show, windowIndex) = steps[n]
             show()
+            if windowIndex == 0, let w = windows()[0] { w.setContentSize(NSSize(width: 720, height: 1150)) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 if let view = windows()[windowIndex]?.contentView?.superview ?? windows()[windowIndex]?.contentView,
                    let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {

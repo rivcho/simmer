@@ -4,16 +4,15 @@ import SwiftUI
 /// Settings window: custom sidebar (brand-green selection) + grouped form, laid out like System Settings.
 struct SettingsView: View {
     @EnvironmentObject var m: ChargeModel
-    @State private var page: Page
-
-    init(initialPage: Page = .charging) { _page = State(initialValue: initialPage) }
+    private var page: Page { m.settingsPage }
 
     enum Page: String, CaseIterable, Identifiable {
-        case charging = "Charging", protection = "Protection", power = "Power & MagSafe",
+        case health = "Battery Health", charging = "Charging", protection = "Protection", power = "Power & MagSafe",
              calibration = "Calibration", schedule = "Schedule", general = "General"
         var id: String { rawValue }
         var icon: String {
             switch self {
+            case .health: "heart.fill"
             case .charging: "bolt.fill"
             case .protection: "thermometer.medium"
             case .power: "powerplug.fill"
@@ -52,7 +51,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Page.allCases) { p in
                 let selected = p == page
-                Button { page = p } label: {
+                Button { m.settingsPage = p } label: {
                     HStack(spacing: 10) {
                         Image(systemName: p.icon)
                             .symbolRenderingMode(.monochrome)
@@ -85,6 +84,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch page {
+        case .health: HealthView()
         case .charging: charging
         case .protection: protection
         case .power: power

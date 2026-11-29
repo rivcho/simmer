@@ -61,6 +61,16 @@ dist/chargectl smc CHIE CHTE   # read SMC keys
 - Run only one charge-limiting app at a time (quit AlDente). Both write the same system setting.
 - The app keeps the native limit in sync with the helper's config, so top-up, calibration and schedules need the app running (it launches at login).
 
+## Battery health history
+
+The helper records battery usage around the clock into `/Library/Application Support/ChargeManager/history/`
+(`daily.jsonl` holds one line per finished day, `today.json` the day in progress): time above 80% and 90%, time at or above 35 °C,
+average charge and temperature, time plugged in and charging, plus a daily capacity snapshot (macOS Maximum Capacity,
+nominal and design mAh, and cycles). **Settings → Battery Health** shows it as stat tiles, a lifespan projection (a linear fit,
+after 30 days of data) and charts. Click the stats row in the popover to open it.
+
+For UI previews with sample data, set `CHARGEMANAGER_HISTORY_DIR=<dir>`.
+
 ## Notifications & icon
 
 The app notifies you when the charge limit is reached (once per plug-in), when charging pauses because the battery is hot,

@@ -12,6 +12,8 @@ public struct BatteryStatus: Equatable, Sendable {
     public var healthPercent: Int?      // nominal capacity / design capacity (see BatteryHealth for macOS's figure)
     public var temperatureC: Double?
     public var watts: Double?           // positive = into battery
+    public var nominalCapacity: Int?    // mAh the battery can hold today
+    public var designCapacity: Int?     // mAh when new
 
     public static func current() -> BatteryStatus {
         var s = BatteryStatus(percent: 0, isCharging: false, isPluggedIn: false, isFullyCharged: false)
@@ -43,6 +45,8 @@ public struct BatteryStatus: Equatable, Sendable {
                 let design = (p["DesignCapacity"] ?? data["DesignCapacity"]) as? Int
                 let full = (p["AppleRawMaxCapacity"] ?? p["NominalChargeCapacity"] ?? data["NominalChargeCapacity"]) as? Int
                 if let full, let design, design > 0 { s.healthPercent = min(100, full * 100 / design) }
+                s.nominalCapacity = full
+                s.designCapacity = design
                 if let t = p["Temperature"] as? Int { s.temperatureC = Double(t) / 100 }
                 if let mv = p["Voltage"] as? Int, let ma = p["InstantAmperage"] as? Int {
                     s.watts = Double(mv) * Double(Int16(truncatingIfNeeded: ma)) / 1_000_000

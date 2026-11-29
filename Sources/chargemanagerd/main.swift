@@ -19,6 +19,9 @@ final class Helper {
     var assertion: IOPMAssertionID = 0
     var lowPowerSetByUs = false
     var lastLED: UInt8?
+    let history = HealthRecorder(directory: HealthHistory.directory)
+    var systemMaxCapacity: Int?
+    var systemMaxCapacityAt = Date.distantPast
 
     init() {
         // Resume a calibration in progress (and keep its history) across restarts.
@@ -127,6 +130,16 @@ final class Helper {
             if let lpm, lpm != want { setLowPowerMode(want); lowPowerSetByUs = want }
         }
 
+        // Battery health history. macOS's Maximum Capacity is refreshed hourly (it changes slowly).
+        if -systemMaxCapacityAt.timeIntervalSinceNow > 3600 {
+            systemMaxCapacityAt = Date()
+            systemMaxCapacity = BatteryHealth.systemMaximumCapacity() ?? systemMaxCapacity
+        }
+        history.record(.init(percent: b.percent, temperatureC: temp, plugged: plugged,
+                             charging: b.isCharging && !adapterOff, cycleCount: b.cycleCount,
+                             nominalCapacity: b.nominalCapacity, designCapacity: b.designCapacity,
+                             maxCapacityPercent: systemMaxCapacity))
+
         status.updated = Date()
         status.adapterDisabled = adapterOff
         status.reason = d.reason?.rawValue
@@ -138,6 +151,7 @@ final class Helper {
 
     func shutdown() {
         log("shutting down, restoring adapter")
+        history.saveToday()
         setAdapter(off: false, force: true)
         if lastLED != nil { setLED(0x00) }
         keepAwake(false)

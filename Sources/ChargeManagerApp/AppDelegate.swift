@@ -22,9 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.imagePosition = .imageOnly
-        model.openSettings = { [weak self] in self?.showSettings() }
+        model.showSettingsWindow = { [weak self] in self?.showSettings() }
         updateButton()
-        DevSnapshots.run(showSettings: { self.showSettings(page: $0) }, showPopover: { self.toggle() },
+        DevSnapshots.run(showSettings: { self.model.openSettings($0) }, showPopover: { self.toggle() },
                          windows: { [self.settingsWindow, self.popover.contentViewController?.view.window] })
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
     }
@@ -40,11 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         b.toolTip = "ChargeManager · \(model.battery.percent)% · \(model.stateText)"
     }
 
-    func showSettings(page: SettingsView.Page = .charging) {
+    func showSettings() {
         popover.performClose(nil)
-        if page != .charging { settingsWindow?.close(); settingsWindow = nil }
         if settingsWindow == nil {
-            let host = NSHostingController(rootView: SettingsView(initialPage: page).environmentObject(model))
+            let host = NSHostingController(rootView: SettingsView().environmentObject(model))
             let w = NSWindow(contentViewController: host)
             w.title = "ChargeManager Settings"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

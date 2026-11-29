@@ -136,6 +136,12 @@ struct PanelView: View {
     // MARK: stats
 
     private var stats: some View {
+        Button { m.openSettings(.health) } label: { statsRow }
+            .buttonStyle(.plain)
+            .help("Battery health history")
+    }
+
+    private var statsRow: some View {
         HStack(spacing: 0) {
             stat("Health", (m.maximumCapacity ?? m.battery.healthPercent).map { "\($0)%" })
             stat("Cycles", m.battery.cycleCount.map(String.init))
@@ -143,6 +149,7 @@ struct PanelView: View {
             stat("Power", m.battery.watts.map { abs($0) < 0.05 ? "0 W" : String(format: "%+.1f W", $0) })
         }
         .padding(.horizontal, 2)
+        .contentShape(Rectangle())
     }
 
     private func stat(_ title: String, _ value: String?) -> some View {
@@ -184,7 +191,7 @@ struct PanelView: View {
                     .padding(.leading, 2)
             }
             Spacer()
-            Button { m.openSettings() } label: { Image(systemName: "gearshape") }
+            Button { m.openSettings(.charging) } label: { Image(systemName: "gearshape") }
                 .help("Settings…")
                 .keyboardShortcut(",", modifiers: .command)
             Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
