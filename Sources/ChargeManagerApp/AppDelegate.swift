@@ -2,12 +2,6 @@ import ChargeCore
 import Combine
 import SwiftUI
 
-@main
-struct ChargeManagerApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    var body: some Scene { Settings { EmptyView() } }
-}
-
 /// Status item + NSPopover. Unlike MenuBarExtra's window, a popover stays anchored to the
 /// menu bar icon when its content grows or shrinks (e.g. expanding/collapsing sections).
 @MainActor
