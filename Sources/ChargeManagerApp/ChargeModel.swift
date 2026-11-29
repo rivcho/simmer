@@ -33,6 +33,8 @@ final class ChargeModel: ObservableObject {
 
     private let native = try? NativeChargeLimit()
     let notifier = Notifier()
+    /// Set by the app delegate; opens the Settings window.
+    var openSettings: () -> Void = {}
     @Published var notificationsEnabled = true {
         didSet { if notifier.enabled != notificationsEnabled { notifier.enabled = notificationsEnabled } }
     }

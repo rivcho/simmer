@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private var observer: AnyCancellable?
+    private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let host = NSHostingController(rootView: PanelView().environmentObject(model))
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.target = self
         item.button?.action = #selector(toggle)
         item.button?.imagePosition = .imageOnly
+        model.openSettings = { [weak self] in self?.showSettings() }
         updateButton()
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateButton() }
     }
@@ -40,6 +42,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         b.image = image
         b.title = ""
         b.toolTip = "ChargeManager · \(model.battery.percent)% · \(model.stateText)"
+    }
+
+    func showSettings() {
+        popover.performClose(nil)
+        if settingsWindow == nil {
+            let host = NSHostingController(rootView: SettingsView().environmentObject(model))
+            let w = NSWindow(contentViewController: host)
+            w.title = "ChargeManager Settings"
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.toolbarStyle = .unified
+            w.setContentSize(NSSize(width: 680, height: 480))
+            w.isReleasedWhenClosed = false
+            w.center()
+            settingsWindow = w
+        }
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func toggle() {
