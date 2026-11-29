@@ -131,14 +131,14 @@ struct PanelView: View {
                     Button { m.topUp() } label: {
                         Label("Top up", systemImage: "bolt").frame(maxWidth: .infinity)
                     }
-                    .disabled(!m.isLimiting || m.config.topUp)
+                    .disabled(!m.isLimiting || m.config.topUp || m.isCalibrating)
                     .help("Charge to 100% once; the limit is restored afterwards.")
 
                     if m.helperRunning {
                         Button { m.dischargeNow() } label: {
                             Label("Discharge", systemImage: "arrow.down").frame(maxWidth: .infinity)
                         }
-                        .disabled(m.config.dischargeNow || m.battery.percent <= m.config.limit)
+                        .disabled(m.config.dischargeNow || m.battery.percent <= m.config.limit || m.isCalibrating)
                         .help("Run on battery while plugged in until the charge drops to the limit.")
                     }
                     if m.config.topUp || m.config.dischargeNow {
@@ -187,8 +187,68 @@ struct PanelView: View {
                     Stepper("Below \(m.config.lowPowerThreshold)%", value: binding(\.lowPowerThreshold), in: 5...80, step: 5)
                 }
             }
+            Divider().opacity(0.4)
+            section("Calibration", "scope") { calibrationContent }
+            Divider().opacity(0.4)
+            section("Schedule", "calendar") { ScheduleList() }
         }
         .font(.callout)
+    }
+
+    @ViewBuilder private var calibrationContent: some View {
+        if m.isCalibrating {
+            let phase = m.calibration?.phase ?? .charging
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(phaseText(phase)).fontWeight(.medium)
+                    Spacer()
+                    Text("Step \(min(phase.stepNumber, 3)) of 3").font(.caption).foregroundStyle(.secondary)
+                }
+                ProgressView(value: Double(min(phase.stepNumber, 3) - 1) + phaseProgress(phase), total: 3)
+                    .controlSize(.small)
+                Text("Keep the charger connected. The Mac is kept awake until calibration finishes.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Cancel calibration", role: .destructive) { m.cancelCalibration() }
+            }
+        } else {
+            Text("Charges to 100%, rests for \(m.config.calibrationHoldMinutes) min, drains to \(m.config.calibrationDischargeTo)%, then returns to your limit. Recalibrates the battery gauge; takes a few hours. Best done every 1–2 months.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Start calibration") { m.startCalibration() }
+                Spacer()
+                Text(lastCalibratedText).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func phaseText(_ p: CalibrationPhase) -> String {
+        switch p {
+        case .charging: "Charging to 100%"
+        case .holding: "Resting at 100%"
+        case .discharging: "Discharging to \(m.config.calibrationDischargeTo)%"
+        case .done: "Finished"
+        }
+    }
+
+    /// Progress within the current step, 0...1.
+    private func phaseProgress(_ p: CalibrationPhase) -> Double {
+        let pct = Double(m.battery.percent)
+        switch p {
+        case .charging: return min(1, pct / 100)
+        case .holding:
+            guard let start = m.calibration?.phaseStarted, m.config.calibrationHoldMinutes > 0 else { return 0 }
+            return min(1, -start.timeIntervalSinceNow / Double(m.config.calibrationHoldMinutes * 60))
+        case .discharging:
+            let floor = Double(m.config.calibrationDischargeTo)
+            return min(1, max(0, (100 - pct) / (100 - floor)))
+        case .done: return 1
+        }
+    }
+
+    private var lastCalibratedText: String {
+        guard let d = m.helper?.lastCalibrated else { return "Never calibrated" }
+        return "Last: " + d.formatted(.relative(presentation: .named))
     }
 
     private func section<C: View>(_ title: String, _ icon: String, @ViewBuilder _ content: @escaping () -> C) -> some View {

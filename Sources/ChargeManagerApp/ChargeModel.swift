@@ -23,6 +23,14 @@ final class ChargeModel: ObservableObject {
 
     @AppStorage("preferredLimit") private var preferredLimit = 80
 
+    /// Schedule rules live in the app (it also drives the macOS limit they depend on).
+    @Published private(set) var rules: [ScheduleRule] = ChargeModel.loadRules() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(rules), forKey: "scheduleRules") }
+    }
+    private var lastFired: [String: Date] = (UserDefaults.standard.dictionary(forKey: "scheduleLastFired") as? [String: Date]) ?? [:] {
+        didSet { UserDefaults.standard.set(lastFired, forKey: "scheduleLastFired") }
+    }
+
     private let native = try? NativeChargeLimit()
     private var timer: Timer?
     private var source: CFRunLoopSource?
@@ -58,6 +66,8 @@ final class ChargeModel: ObservableObject {
         if helperInstalled { config = HelperConfig.load() }
         do { nativeLimit = try native?.activeLimit() } catch { lastError = "\(error)" }
         if !helperInstalled { config.limit = nativeLimit ?? 100 }
+        reconcileNativeLimit()
+        runDueRules()
         conflictingApp = NSWorkspace.shared.runningApplications
             .first { ($0.bundleIdentifier ?? "").hasPrefix("com.apphousekitchen.aldente") }?.localizedName
     }
@@ -65,14 +75,16 @@ final class ChargeModel: ObservableObject {
     // MARK: settings
 
     func update(_ change: (inout HelperConfig) -> Void) {
-        var c = config
+        // Start from the file, not our copy: the helper also writes it (clearing one-shot flags).
+        var c = helperInstalled ? HelperConfig.load() : config
         change(&c)
         c = c.validated()
         if !helperRunning { c.limit = c.limit >= 100 ? 100 : NativeChargeLimit.snap(max(80, c.limit)) }
         do {
-            if helperInstalled { try c.save() }
-            if c.limit != config.limit || nativeLimit == nil && c.limit < 100 {
-                try native?.setLimit(c.limit >= 100 ? nil : HelperConfig.nativeCeiling(for: c.limit))
+            if helperInstalled {
+                try c.save()
+            } else if c.limit != config.limit || nativeLimit == nil && c.limit < 100 {
+                try native?.setLimit(c.limit >= 100 ? nil : c.limit)
             }
             if c.limit < 100 { preferredLimit = c.limit }
             config = c
@@ -83,17 +95,88 @@ final class ChargeModel: ObservableObject {
         refresh()
     }
 
+    /// With the helper, the macOS limit follows the config: lifted to 100% for top-ups and the first
+    /// half of a calibration, otherwise the native step at or above the chosen limit.
+    private func reconcileNativeLimit() {
+        guard helperRunning, supported, let native else { return }
+        var needsFull = config.topUp || config.limit >= 100
+        if let req = config.calibrationRequest {
+            let cal = helper?.calibration
+            needsFull = needsFull || cal == nil || cal?.requestID != req || cal?.needsFullCharge == true
+        }
+        let ceiling = HelperConfig.nativeCeiling(for: config.limit)
+        let desired: Int? = needsFull || ceiling >= 100 ? nil : ceiling
+        guard desired != nativeLimit else { return }
+        do {
+            try native.setLimit(desired)
+            nativeLimit = try native.activeLimit()
+        } catch { lastError = "\(error)" }
+    }
+
     func setLimiting(_ on: Bool) { update { $0.limit = on ? preferredLimit : 100 } }
 
     func topUp() {
-        do {
-            try native?.chargeToFullOnce()
-            if helperInstalled { update { $0.topUp = true; $0.dischargeNow = false } }
-        } catch { lastError = "\(error)" }
+        if helperRunning {
+            update { $0.topUp = true; $0.dischargeNow = false }
+        } else {
+            do { try native?.chargeToFullOnce() } catch { lastError = "\(error)" }
+        }
     }
 
     func dischargeNow() { update { $0.dischargeNow = true; $0.topUp = false } }
     func cancelOneShots() { update { $0.dischargeNow = false; $0.topUp = false } }
+
+    // MARK: calibration
+
+    var calibration: CalibrationState? {
+        guard let req = config.calibrationRequest, let cal = helper?.calibration, cal.requestID == req else { return nil }
+        return cal
+    }
+    var isCalibrating: Bool {
+        config.calibrationRequest != nil && (calibration?.isActive ?? true)
+    }
+
+    func startCalibration() {
+        update { $0.calibrationRequest = UUID().uuidString; $0.topUp = false; $0.dischargeNow = false }
+    }
+    func cancelCalibration() { update { $0.calibrationRequest = nil } }
+
+    // MARK: schedule
+
+    private static func loadRules() -> [ScheduleRule] {
+        guard let data = UserDefaults.standard.data(forKey: "scheduleRules") else { return [] }
+        return (try? JSONDecoder().decode([ScheduleRule].self, from: data)) ?? []
+    }
+
+    func saveRule(_ rule: ScheduleRule) {
+        lastFired[rule.id.uuidString] = Date()     // don't fire immediately for a time earlier today
+        if let i = rules.firstIndex(where: { $0.id == rule.id }) { rules[i] = rule } else { rules.append(rule) }
+        rules.sort { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
+    }
+
+    func setRule(_ id: UUID, enabled: Bool) {
+        guard let i = rules.firstIndex(where: { $0.id == id }) else { return }
+        rules[i].enabled = enabled
+        if enabled { lastFired[id.uuidString] = Date() }
+    }
+
+    func deleteRule(_ id: UUID) {
+        rules.removeAll { $0.id == id }
+        lastFired[id.uuidString] = nil
+    }
+
+    private func runDueRules() {
+        let now = Date()
+        for rule in rules where rule.isDue(now: now, lastFired: lastFired[rule.id.uuidString] ?? .distantPast) {
+            lastFired[rule.id.uuidString] = now
+            switch rule.action {
+            case .topUp: topUp()
+            case .setLimit: update { $0.limit = rule.limit }
+            case .discharge: if helperRunning { dischargeNow() }
+            case .calibrate: if helperRunning { startCalibration() }
+            }
+        }
+    }
 
     // MARK: helper install
 

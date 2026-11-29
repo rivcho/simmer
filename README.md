@@ -26,7 +26,9 @@ charging below the native limit does it by running on battery:
 | Stop charging while sleeping | Cut the adapter on sleep. Otherwise the adapter stays on during sleep and the native ceiling bounds the charge |
 | MagSafe LED | Amber while charging, green otherwise |
 | Low Power Mode | On while on battery, or below a threshold |
-| Top up | Native one-shot charge to 100%, and the helper stands down until full |
+| Top up | Lifts the native limit to 100%, and the helper stands down until full |
+| Calibration | Charge to 100% → rest 60 min on the adapter → discharge to 15% → back to the limit. The Mac is kept awake, and progress survives restarts |
+| Schedule | Rules like "Fri 08:00: top up", "weekdays 22:00: set limit 60%", or discharge/calibrate. Run by the app, and missed runs fire within 6 h |
 
 When the bundled helper differs from the installed one, the panel offers **Update helper…**.
 
@@ -57,7 +59,7 @@ dist/chargectl smc CHIE CHTE   # read SMC keys
 
 - This uses a private Apple API, so a future macOS update could change or remove it.
 - Run only one charge-limiting app at a time (quit AlDente). Both write the same system setting.
-- Not built yet: Calibration mode, Schedule.
+- The app keeps the native limit in sync with the helper's config, so top-up, calibration and schedules need the app running (it launches at login).
 
 ## Tests
 

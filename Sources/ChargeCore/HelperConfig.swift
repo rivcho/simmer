@@ -30,6 +30,9 @@ public struct HelperConfig: Codable, Equatable, Sendable {
     public var lowPowerMode = LowPowerPolicy.unmanaged
     public var lowPowerThreshold = 20
     public var topUp = false                    // one-shot charge to 100%; helper clears it when full
+    public var calibrationRequest: String?      // set (new UUID) to start a calibration, nil to cancel
+    public var calibrationHoldMinutes = 60
+    public var calibrationDischargeTo = 15
 
     public init() {}
 
@@ -39,6 +42,8 @@ public struct HelperConfig: Codable, Equatable, Sendable {
         c.sailingRange = min(20, max(1, c.sailingRange))
         c.heatThresholdC = min(50, max(25, c.heatThresholdC))
         c.lowPowerThreshold = min(80, max(5, c.lowPowerThreshold))
+        c.calibrationHoldMinutes = min(240, max(0, c.calibrationHoldMinutes))
+        c.calibrationDischargeTo = min(50, max(ChargePolicy.safetyFloor + 1, c.calibrationDischargeTo))
         return c
     }
 
@@ -79,6 +84,8 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     public var lidClosed = false
     public var lowPowerMode: Bool?
     public var lastError: String?
+    public var calibration: CalibrationState?
+    public var lastCalibrated: Date?
 
     public init() {}
 

@@ -21,6 +21,11 @@ final class Helper {
     var lastLED: UInt8?
 
     init() {
+        // Resume a calibration in progress (and keep its history) across restarts.
+        if let previous = HelperStatus.load() {
+            status.calibration = previous.calibration
+            status.lastCalibrated = previous.lastCalibrated
+        }
         setAdapter(off: false, force: true)   // known baseline
     }
 
@@ -83,8 +88,18 @@ final class Helper {
         let temp = SMC.batteryTemperature
         let lid = lidClosed
         let plugged = SMC.adapterConnected ?? b.isPluggedIn
-        let d = policy.decide(config, .init(percent: b.percent, pluggedIn: plugged,
-                                            temperatureC: temp, lidClosed: lid, sleeping: sleeping))
+
+        let before = status.calibration?.phase
+        status.calibration = CalibrationState.advance(status.calibration, config: config,
+                                                      percent: b.percent, pluggedIn: plugged)
+        if let phase = status.calibration?.phase, phase != before {
+            log("calibration: \(phase.rawValue)")
+            if phase == .done { status.lastCalibrated = Date() }
+        }
+
+        let d = policy.decide(config, .init(percent: b.percent, pluggedIn: plugged, temperatureC: temp,
+                                            lidClosed: lid, sleeping: sleeping,
+                                            calibration: status.calibration?.phase))
         // Unplugged: always hand the adapter back so the next plug-in charges normally.
         setAdapter(off: d.adapterOff && plugged)
         keepAwake(d.keepAwake && !sleeping)
