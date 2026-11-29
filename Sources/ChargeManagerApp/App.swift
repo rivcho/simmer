@@ -33,7 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateButton() {
         guard let b = item.button else { return }
-        let image = NSImage(systemSymbolName: model.menuBarSymbol, accessibilityDescription: "Battery")
+        // ~19pt tall: fills the menu bar like other apps' icons (the default symbol size is only 15pt).
+        let image = NSImage(systemSymbolName: model.menuBarSymbol, accessibilityDescription: "ChargeManager")?
+            .withSymbolConfiguration(.init(pointSize: 16, weight: .regular, scale: .medium))
         image?.isTemplate = true
         b.image = image
         b.title = ""
