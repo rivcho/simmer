@@ -1,10 +1,12 @@
 import ChargeCore
 import SwiftUI
 
-/// Settings window with a sidebar, like System Settings.
+/// Settings window: custom sidebar (brand-green selection) + grouped form, laid out like System Settings.
 struct SettingsView: View {
     @EnvironmentObject var m: ChargeModel
-    @State private var page: Page = .charging
+    @State private var page: Page
+
+    init(initialPage: Page = .charging) { _page = State(initialValue: initialPage) }
 
     enum Page: String, CaseIterable, Identifiable {
         case charging = "Charging", protection = "Protection", power = "Power & MagSafe",
@@ -12,35 +14,73 @@ struct SettingsView: View {
         var id: String { rawValue }
         var icon: String {
             switch self {
-            case .charging: "bolt"
+            case .charging: "bolt.fill"
             case .protection: "thermometer.medium"
-            case .power: "powerplug"
+            case .power: "powerplug.fill"
             case .calibration: "scope"
             case .schedule: "calendar"
-            case .general: "gearshape"
+            case .general: "gearshape.fill"
             }
         }
         var needsHelper: Bool { self != .general && self != .schedule }
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(Page.allCases, selection: $page) { p in
-                Label(p.rawValue, systemImage: p.icon).tag(p)
-            }
-            .navigationSplitViewColumnWidth(190)
-        } detail: {
-            Group {
-                if page.needsHelper && !m.helperRunning {
-                    helperRequired
-                } else {
-                    detail
+        HStack(spacing: 0) {
+            sidebar
+            Divider().ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(page.rawValue)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(height: 52)                 // same height as the toolbar row with the window buttons
+                    .padding(.horizontal, 30)
+                Group {
+                    if page.needsHelper && !m.helperRunning { helperRequired } else { detail }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .navigationTitle(page.rawValue)
+            .background(Color(nsColor: .windowBackgroundColor))
         }
+        .ignoresSafeArea()
         .tint(.brand)
-        .frame(minWidth: 640, minHeight: 440)
+        .frame(minWidth: 660, minHeight: 460)
+    }
+
+    // MARK: sidebar
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Page.allCases) { p in
+                let selected = p == page
+                Button { page = p } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: p.icon)
+                            .symbolRenderingMode(.monochrome)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : .secondary)
+                            .frame(width: 22, height: 22)
+                            .background(selected ? Color.brand : Color.primary.opacity(0.07),
+                                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        Text(p.rawValue)
+                            .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                            .foregroundStyle(.primary)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(selected ? Color.primary.opacity(0.07) : .clear,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 60)          // clear the window buttons
+        .frame(width: 200)
+        .frame(maxHeight: .infinity)
+        .background(SidebarMaterial().ignoresSafeArea())
     }
 
     @ViewBuilder private var detail: some View {
@@ -63,17 +103,15 @@ struct SettingsView: View {
                 Toggle("Keep Mac awake while discharging", isOn: binding(\.preventSleepWhileDischarging))
                 Toggle("Discharge with the lid closed", isOn: binding(\.dischargeInClamshell))
             } header: { Text("Discharge") } footer: {
-                Text("Automatic discharge drains the battery to the limit whenever you plug in above it. With the lid closed, discharging pauses unless allowed, so the Mac doesn't sleep or lose external displays.")
+                note("Automatic discharge drains the battery to the limit whenever you plug in above it. With the lid closed, discharging pauses unless allowed, so the Mac doesn't sleep or lose external displays.")
             }
             Section {
-                Stepper(value: binding(\.sailingRange), in: 1...20) {
-                    LabeledContent("Sailing range", value: "\(m.config.sailingRange)%")
-                }
+                stepperRow("Sailing range", "\(m.config.sailingRange)%", binding(\.sailingRange), 1...20)
             } header: { Text("Sailing") } footer: {
-                Text("For limits macOS can't hold exactly (below 80% or between steps), the battery drifts down this far below the limit before charging again.")
+                note("For limits macOS can't hold exactly (below 80% or between steps), the battery drifts down this far below the limit before charging again.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var protection: some View {
@@ -81,28 +119,32 @@ struct SettingsView: View {
             Section {
                 Toggle("Heat protection", isOn: binding(\.heatProtection))
                 if m.config.heatProtection {
-                    Stepper(value: binding(\.heatThresholdC), in: 25...50, step: 1) {
-                        LabeledContent("Pause charging above", value: "\(Int(m.config.heatThresholdC)) °C")
-                    }
+                    stepperRow("Pause charging above", "\(Int(m.config.heatThresholdC)) °C", binding(\.heatThresholdC), 25...50)
                 }
                 if let t = m.temperatureC {
-                    LabeledContent("Battery temperature", value: String(format: "%.1f °C", t))
+                    LabeledContent("Battery temperature") {
+                        Text(String(format: "%.1f °C", t)).monospacedDigit().foregroundStyle(.secondary)
+                    }
                 }
-            } footer: { Text("Charging resumes once the battery is 2 °C below the threshold.") }
+            } header: { Text("Heat") } footer: {
+                note("Charging resumes once the battery is 2 °C below the threshold.")
+            }
             Section {
                 Toggle("Stop charging while sleeping", isOn: binding(\.stopChargingWhenSleeping))
-            } footer: {
-                Text("The Mac runs on battery during sleep, so the charge slowly drops overnight. When off, macOS's own limit still applies while asleep.")
+            } header: { Text("Sleep") } footer: {
+                note("The Mac runs on battery during sleep, so the charge slowly drops overnight. When off, macOS's own limit still applies while asleep.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var power: some View {
         Form {
             Section {
                 Toggle("Control MagSafe LED", isOn: binding(\.controlMagSafeLED))
-            } footer: { Text("Amber while charging, green while holding or discharging.") }
+            } header: { Text("MagSafe") } footer: {
+                note("Amber while charging, green while holding or discharging.")
+            }
             Section {
                 Picker("Low Power Mode", selection: binding(\.lowPowerMode)) {
                     Text("Don't change").tag(LowPowerPolicy.unmanaged)
@@ -110,13 +152,11 @@ struct SettingsView: View {
                     Text("Below threshold").tag(LowPowerPolicy.belowThreshold)
                 }
                 if m.config.lowPowerMode == .belowThreshold {
-                    Stepper(value: binding(\.lowPowerThreshold), in: 5...80, step: 5) {
-                        LabeledContent("Turn on below", value: "\(m.config.lowPowerThreshold)%")
-                    }
+                    stepperRow("Turn on below", "\(m.config.lowPowerThreshold)%", binding(\.lowPowerThreshold), 5...80, step: 5)
                 }
-            }
+            } header: { Text("Energy") }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var calibration: some View {
@@ -124,16 +164,19 @@ struct SettingsView: View {
             Section {
                 if m.isCalibrating {
                     CalibrationStatus()
-                    Button("Cancel calibration", role: .destructive) { m.cancelCalibration() }
+                    LabeledContent("Calibration in progress") {
+                        Button("Cancel", role: .destructive) { m.cancelCalibration() }
+                    }
                 } else {
-                    LabeledContent("Last calibrated", value: lastCalibrated)
-                    Button("Start calibration") { m.startCalibration() }
+                    row(title: "Calibrate battery", subtitle: "Last calibrated: \(lastCalibrated)") {
+                        Button("Start") { m.startCalibration() }
+                    }
                 }
             } footer: {
-                Text("Charges to 100%, rests for \(m.config.calibrationHoldMinutes) minutes, drains to \(m.config.calibrationDischargeTo)%, then returns to your limit. Recalibrates the battery gauge; takes a few hours. Best done every one to two months.")
+                note("Charges to 100%, rests for \(m.config.calibrationHoldMinutes) minutes, drains to \(m.config.calibrationDischargeTo)%, then returns to your limit. Recalibrates the battery gauge; takes a few hours. Best done every one to two months.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var schedule: some View {
@@ -141,10 +184,10 @@ struct SettingsView: View {
             Section {
                 ScheduleList()
             } footer: {
-                Text("Missed runs (Mac asleep or off) still happen when it wakes, if less than 6 hours late. Discharge and calibration need the helper.")
+                note("Missed runs (Mac asleep or off) still happen when it wakes, if less than 6 hours late. Discharge and calibration need the helper.")
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var general: some View {
@@ -152,23 +195,22 @@ struct SettingsView: View {
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { m.launchAtLogin }, set: { m.setLaunchAtLogin($0) }))
                 Toggle("Notifications", isOn: $m.notificationsEnabled)
-            } footer: {
-                Text("Notifies you when the limit is reached, when charging pauses because the battery is hot, and when a top-up, discharge or calibration finishes.")
+            } header: { Text("App") } footer: {
+                note("Notifies you when the limit is reached, when charging pauses because the battery is hot, and when a top-up, discharge or calibration finishes.")
             }
-            Section("Charging helper") {
-                LabeledContent("Status", value: m.helperRunning ? (m.helperOutdated ? "Running (update available)" : "Running")
-                               : m.helperInstalled ? "Not responding" : "Not installed")
-                HStack {
+            Section {
+                row(title: helperStatus, subtitle: "Controls charging at the hardware level",
+                    dot: m.helperRunning ? Color.brand : .orange) {
                     if !m.helperRunning || m.helperOutdated {
-                        Button(m.helperInstalled ? "Update helper…" : "Install helper…") { m.installHelper() }
+                        Button(m.helperInstalled ? "Update…" : "Install…") { m.installHelper() }
                     }
                     if m.helperInstalled {
-                        Button("Uninstall helper…", role: .destructive) { m.uninstallHelper() }
+                        Button("Uninstall…", role: .destructive) { m.uninstallHelper() }
                     }
                 }
-            }
+            } header: { Text("Charging helper") }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).scrollContentBackground(.hidden)
     }
 
     private var helperRequired: some View {
@@ -181,14 +223,67 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: helpers
+    // MARK: building blocks
+
+    private var helperStatus: String {
+        if m.helperRunning { return m.helperOutdated ? "Running, update available" : "Running" }
+        return m.helperInstalled ? "Not responding" : "Not installed"
+    }
 
     private var lastCalibrated: String {
-        guard let d = m.helper?.lastCalibrated else { return "Never" }
+        guard let d = m.helper?.lastCalibrated else { return "never" }
         return d.formatted(.relative(presentation: .named))
+    }
+
+    /// Two-line row with trailing controls, vertically centred.
+    private func row<C: View>(title: String, subtitle: String, dot: Color? = nil,
+                              @ViewBuilder controls: () -> C) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
+                    Text(title)
+                }
+                Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer()
+            HStack(spacing: 8) { controls() }
+        }
+    }
+
+    /// Section footnote: small, secondary, leading-aligned.
+    private func note(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Label on the left, value + stepper on the right.
+    private func stepperRow<V: Strideable>(_ title: String, _ value: String, _ b: Binding<V>,
+                                           _ range: ClosedRange<V>, step: V.Stride = 1) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                Text(value).monospacedDigit().foregroundStyle(.secondary)
+                Stepper("", value: b, in: range, step: step).labelsHidden()
+            }
+        }
     }
 
     private func binding<T>(_ kp: WritableKeyPath<HelperConfig, T>) -> Binding<T> {
         Binding(get: { m.config[keyPath: kp] }, set: { v in m.update { $0[keyPath: kp] = v } })
     }
+}
+
+/// Translucent sidebar background, like Finder and System Settings.
+struct SidebarMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .sidebar
+        v.blendingMode = .behindWindow
+        v.state = .followsWindowActiveState
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
 }
