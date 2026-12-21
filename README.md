@@ -2,6 +2,8 @@
 
 A small macOS menu bar app that caps your MacBook's charge level to reduce battery wear. It's free and open source, in the spirit of AlDente.
 
+**Website:** https://rivcho.github.io/simmer/
+
 <p align="center">
   <img src="docs/screenshot.png" width="366" alt="The Simmer menu bar panel: on battery at 64%, charge limit set to 80%, Top up and Discharge buttons, and battery health 98%, 43 cycles, 32° and -5.0 W">
 </p>
@@ -122,7 +124,7 @@ sudo scripts/hw-test.sh  # probe the SMC keys on real hardware (plugged in; rest
 - The menu bar icon and the app icon are the same mark, drawn in `Sources/SimmerApp/SimmerGlyph.swift`. `build-app.sh` renders
   the `.icns` with `Simmer --render-icon <dir>` and `iconutil`.
 - For UI previews with sample health data, set `SIMMER_HISTORY_DIR=<dir>`.
-- `site/index.html` is the landing page.
+- `docs/index.html` is the landing page, served by GitHub Pages.
 
 Issues and pull requests are welcome.
 
