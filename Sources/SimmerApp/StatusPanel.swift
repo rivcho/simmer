@@ -37,6 +37,9 @@ final class StatusPanel: NSObject, NSWindowDelegate {
         effect.material = .popover
         effect.blendingMode = .behindWindow
         effect.state = .active
+        // A behind-window blur ignores layer corner masks (it fills the full rect, leaving square
+        // corners and a square shadow); maskImage is what actually clips the material and the shadow.
+        effect.maskImage = Self.roundedMask(radius: Self.cornerRadius)
         effect.wantsLayer = true
         effect.layer?.cornerRadius = Self.cornerRadius
         effect.layer?.cornerCurve = .continuous
@@ -89,6 +92,20 @@ final class StatusPanel: NSObject, NSWindowDelegate {
         x = min(max(x, visible.minX + 8), visible.maxX - size.width - 8)
         let top = iconFrame.minY - Self.gapBelowMenuBar
         panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: true)
+        panel.invalidateShadow()
+    }
+
+    /// Stretchable rounded-rect image used as the visual effect view's mask.
+    private static func roundedMask(radius: CGFloat) -> NSImage {
+        let edge = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 }
 

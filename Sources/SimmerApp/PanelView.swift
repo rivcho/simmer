@@ -18,6 +18,7 @@ struct PanelView: View {
         .frame(width: 320)
         // Mostly opaque, like system panels (the frosted material underneath only shows faintly).
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.86))
+        .clipShape(RoundedRectangle(cornerRadius: StatusPanel.cornerRadius, style: .continuous))
         .fixedSize(horizontal: false, vertical: true)
         .tint(.brand)
         .onAppear { m.refresh() }
