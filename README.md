@@ -2,6 +2,10 @@
 
 A small macOS menu bar app that caps your MacBook's charge level to reduce battery wear. It's free and open source, in the spirit of AlDente.
 
+<p align="center">
+  <img src="docs/screenshot.png" width="366" alt="The Simmer menu bar panel: on battery at 64%, charge limit set to 80%, Top up and Discharge buttons, and battery health 98%, 43 cycles, 32° and -5.0 W">
+</p>
+
 - Set a charge limit from 20% to 100%
 - Discharge, top up, calibrate, and schedule changes ("weekdays 22:00: set limit 60%")
 - Heat protection, stop charging while asleep, MagSafe LED and Low Power Mode control
