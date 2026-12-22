@@ -272,12 +272,21 @@ final class ChargeModel: ObservableObject {
     var adapterCutByHelper: Bool { helperRunning && helper?.adapterDisabled == true }
 
     var stateText: String {
-        if helperRunning, config.topUp { return "Topping up to 100%" }
-        if helperRunning, let reason = helper?.reason { return reason }
+        if helperRunning, config.topUp { return "Topping up" }
+        if helperRunning, let reason = helper?.reason {
+            // Raw values are the helper's status.json format (older helpers still send them), so shorten them only here,
+            // to fit one line beside the percentage.
+            switch ChargePolicy.Reason(rawValue: reason) {
+            case .hot: return "Too hot to charge"
+            case .sleeping: return "Paused for sleep"
+            case .calibratingCharge, .calibratingHold, .calibratingDischarge: return "Calibrating"
+            default: return reason
+            }
+        }
         if battery.isCharging { return "Charging" }
         if battery.isPluggedIn {
             if isLimiting, battery.percent >= config.limit - 1 { return "Holding at limit" }
-            return battery.isFullyCharged ? "Fully charged" : "Plugged in, not charging"
+            return battery.isFullyCharged ? "Fully charged" : "Not charging"
         }
         return "On battery"
     }

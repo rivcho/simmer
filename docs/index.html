@@ -335,7 +335,7 @@ footer { padding-block: 40px 56px; font-size: 13px; color: var(--muted); display
       : `Sails between ${v - 3}% and ${v}%`;
     if (battery > v) {
       $('state').textContent = 'Discharging to limit';
-      $('sub').textContent = 'Plugged in, running on battery';
+      $('sub').textContent = 'Running on battery';
     } else if (battery >= v - 3) {
       $('state').textContent = 'Holding at limit';
       $('sub').textContent = 'On adapter power';

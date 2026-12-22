@@ -68,7 +68,7 @@ struct PanelView: View {
 
     /// Secondary line; never repeats the state text.
     private var subtitle: String? {
-        if m.adapterCutByHelper { return "Plugged in, running on battery" }
+        if m.adapterCutByHelper { return "Running on battery" }
         if let mins = m.battery.minutesRemaining {
             return "\(mins / 60)h \(mins % 60)m \(m.battery.isCharging ? "until full" : "remaining")"
         }

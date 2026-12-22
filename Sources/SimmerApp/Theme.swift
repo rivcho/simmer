@@ -28,7 +28,8 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .medium))
             .padding(.vertical, 7)
-            .padding(.horizontal, 12)
+            // Pills stretch to fill the row anyway; small side padding keeps "Discharge" on one line next to the ✕.
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
             .background(
                 .primary.opacity(configuration.isPressed ? 0.14 : hovering && isEnabled ? 0.1 : 0.06),
