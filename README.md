@@ -33,6 +33,10 @@ When you update Simmer and its helper changes, the panel offers **Update helperâ
 
 ## Features
 
+<p align="center">
+  <img src="docs/slider.gif" width="380" alt="Animated demo of the charge limit slider moving from 80% up to 95%, down to 20% and back. From 80% the panel says macOS holds the charge at that level; below 80% it says the charge sails between the limit minus 3% and the limit.">
+</p>
+
 | Feature | Behaviour |
 |---|---|
 | Limits below 80% | **Sailing**: run on battery from the limit down to limit âˆ’ range, then charge back up |
