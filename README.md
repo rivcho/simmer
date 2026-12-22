@@ -133,4 +133,4 @@ Issues and pull requests are welcome.
 
 ## License
 
-[MIT](LICENSE)
+Made by [Ervin Petrisevac](https://www.ervinpetrisevac.com). Released under the [MIT license](LICENSE).
