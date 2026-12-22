@@ -1,6 +1,6 @@
 # Simmer
 
-A small macOS menu bar app that caps your MacBook's charge level to reduce battery wear. It's free and open source, in the spirit of AlDente.
+A small macOS menu bar app that caps your MacBook's charge level to reduce battery wear. It's free and open source.
 
 **Website:** https://rivcho.github.io/simmer/
 
