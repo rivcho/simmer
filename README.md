@@ -16,17 +16,14 @@ A small macOS menu bar app that caps your MacBook's charge level to reduce batte
 ## Requirements
 
 - An Apple Silicon MacBook running **macOS 26 or later**
-- Xcode 16 or later to build it (Simmer is built from source; there are no prebuilt downloads yet)
 
 ## Install
 
-Clone this repository, then from its folder run:
+1. Download the `.dmg` from the [latest release](https://github.com/rivcho/simmer/releases/latest).
+2. Open it and drag **Simmer** into **Applications**.
+3. Open Simmer from Applications. It appears in the menu bar.
 
-```sh
-./scripts/install-app.sh
-```
-
-This builds Simmer, copies it to `/Applications` and launches it. Simmer appears in the menu bar.
+Simmer is signed and notarized by Apple, so it opens without security warnings.
 
 Limits of 80% and above work right away. For limits below 80% and the other features, open the panel and choose
 **Install helper…**. This installs a small background helper (`simmerd`) that runs as root, so macOS asks for your admin password.
@@ -114,6 +111,9 @@ Simmer) before deleting the app.
 - It is provided as-is, without warranty (see [LICENSE](LICENSE)). It changes how your Mac charges, so use it at your own risk.
 
 ## Development
+
+To build from source you need Xcode 16 or later. `./scripts/install-app.sh` builds Simmer, copies it to `/Applications`
+and launches it.
 
 ```sh
 ./scripts/build-app.sh   # build only: dist/Simmer.app and dist/simmerctl
