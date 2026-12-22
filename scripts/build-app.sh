@@ -32,6 +32,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - "$APP/Contents/Resources/simmerd"
-codesign --force --sign - "$APP" dist/simmerctl
+# Ad-hoc signature by default. release.sh passes a Developer ID in SIGN_ID: notarization needs the hardened runtime and a timestamp.
+SIGN=(--force --sign "${SIGN_ID:--}")
+if [[ "${SIGN_ID:--}" != "-" ]]; then SIGN+=(--options runtime --timestamp); fi
+codesign "${SIGN[@]}" "$APP/Contents/Resources/simmerd"
+codesign "${SIGN[@]}" "$APP" dist/simmerctl
 echo "Built $APP"

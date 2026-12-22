@@ -125,6 +125,9 @@ sudo scripts/hw-test.sh  # probe the SMC keys on real hardware (plugged in; rest
   the `.icns` with `Simmer --render-icon <dir>` and `iconutil`.
 - For UI previews with sample health data, set `SIMMER_HISTORY_DIR=<dir>`.
 - `docs/index.html` is the landing page, served by GitHub Pages.
+- `./scripts/release.sh` builds `dist/Simmer-<version>.dmg`, signed with a Developer ID and notarized by Apple, so it opens
+  without warnings. It needs a paid Apple Developer Program membership; the one-time setup is at the top of the script.
+  Bump the version in `scripts/build-app.sh` before each release.
 
 Issues and pull requests are welcome.
 
